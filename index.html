@@ -1,0 +1,62 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Parallel and Distributed Computing Lab — Ayesha Qaisar</title><meta name="description" content="Simulate parallel task scheduling across workers and see Amdahl's Law limit speedup — an interactive lab demo. Interactive demo by Ayesha Qaisar, Web Developer, Researcher and Mentor.">
+<style>:root{--peach:#E8CFC0;--cream:#F8EDE5;--dusty:#D9B8A5;--char:#1D2227;--navy:#172333;--white:#fff}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--cream);color:var(--char);line-height:1.6}
+header{background:linear-gradient(135deg,var(--navy),var(--char));color:#fff;padding:28px 20px}
+.wrap{max-width:1080px;margin:auto;padding:0 20px}
+.brand{font-size:14px;letter-spacing:.14em;text-transform:uppercase;color:var(--peach);font-weight:700}
+h1{font-size:clamp(28px,5vw,46px);line-height:1.1;margin:10px 0}h2{color:var(--navy)} .sub{color:#e8ddd6;max-width:760px}
+.badge{display:inline-block;background:var(--peach);color:var(--navy);padding:4px 12px;border-radius:999px;font-weight:700;font-size:13px}
+main{padding:28px 0 50px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px}
+.card{background:#fff;border:1px solid #ead9cc;border-radius:18px;padding:20px;box-shadow:0 8px 28px rgba(23,35,51,.07)}
+label{font-weight:650;font-size:14px}input,select,textarea{width:100%;padding:11px 12px;border:1px solid #d8c2b2;border-radius:10px;margin:6px 0 12px;font:inherit;background:#fff}
+button{background:var(--navy);color:#fff;border:0;padding:11px 18px;border-radius:999px;font-weight:700;cursor:pointer;margin:4px 4px 4px 0}button:hover{background:#24344d}button.alt{background:var(--peach);color:var(--navy)}button.danger{background:#8b2e2e}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:8px;border-bottom:1px solid #eee;text-align:left}th{background:var(--cream)}
+pre,.out{background:var(--navy);color:#f3e7dd;padding:16px;border-radius:12px;overflow:auto;white-space:pre-wrap;min-height:70px}
+.pill{display:inline-block;background:var(--cream);border:1px solid var(--dusty);padding:3px 10px;border-radius:999px;margin:3px;font-size:13px}
+.layer{cursor:pointer}.layer:hover,.layer.active{background:var(--peach)}
+.bar{height:14px;background:#eee;border-radius:999px;overflow:hidden}.bar i{display:block;height:100%;background:var(--navy);width:0;transition:width .3s}
+footer{background:var(--navy);color:#fff;padding:36px 20px;text-align:center}footer a{color:var(--peach);font-weight:700}
+.cta{display:inline-block;background:var(--peach);color:var(--navy)!important;padding:12px 22px;border-radius:999px;text-decoration:none;margin:8px}
+.small{font-size:13px;color:#5b6570}.stat{font-size:30px;font-weight:800;color:var(--navy)}
+canvas{width:100%;height:260px;background:#fff;border:1px solid #ead9cc;border-radius:12px}
+:focus-visible{outline:3px solid var(--dusty);outline-offset:2px}
+</style></head><body>
+<header><div class="wrap"><div class="brand">Ayesha Qaisar — Web Developer · Researcher · Mentor</div>
+<h1>Parallel and Distributed Computing Lab</h1><p class="sub">Simulate parallel task scheduling across workers and see Amdahl's Law limit speedup — an interactive lab demo.</p><span class="badge">Interactive Demo — sample data is labelled as sample</span></div></header>
+<main class="wrap">
+<div class="grid"><section class="card"><h2>Run a parallel simulation</h2>
+<label>Number of tasks</label><input id="tasks" type="number" value="24" min="1" max="200">
+<label>Workers (cores)</label><input id="workers" type="number" value="4" min="1" max="16">
+<label>Parallel fraction (%) — Amdahl's Law</label><input id="frac" type="number" value="90" min="0" max="100">
+<button onclick="run()">Run simulation</button><pre id="out">Configure and run. Task times are simulated sample values.</pre></section>
+<section class="card"><h2>Worker progress</h2><div id="bars"><p class="small">Workers will appear here.</p></div>
+<p class="small">Each worker processes tasks from a shared queue — the same pattern used by thread pools and distributed job systems.</p></section></div>
+<section class="card" style="margin-top:18px"><h2>Speedup vs workers (Amdahl's Law)</h2><canvas id="chart" width="900" height="260"></canvas>
+<p class="small">Speedup = 1 / ((1 − p) + p / N), where p is the parallel fraction and N the number of workers. The serial fraction limits how far parallelism can take you.</p></section>
+
+<section class="card" style="margin-top:22px"><h2>Need a full-stack website or application like this?</h2>
+<p>I build complete full-stack websites and web applications — front end, back end, database and deployment — for businesses, educators and professionals. This page is a free interactive demo of the concept, running entirely in your browser.</p>
+<p><a class="cta" href="https://ayeshaqaisar.aychstx.workers.dev">Visit my website</a> <a class="cta" href="mailto:aychstx@gmail.com">aychstx@gmail.com</a></p></section>
+</main><footer><p><strong>Ayesha Qaisar</strong> — Web Developer, Researcher, Mentor</p>
+<p><a href="https://ayeshaqaisar.aychstx.workers.dev">ayeshaqaisar.aychstx.workers.dev</a> · <a href="mailto:aychstx@gmail.com">aychstx@gmail.com</a></p>
+<p class="small" style="color:#cbb">Interactive demo. No data leaves your browser; nothing you enter is stored or sent anywhere.</p></footer>
+<script>
+function run(){const T=Math.max(1,+document.getElementById('tasks').value),W=Math.max(1,+document.getElementById('workers').value),p=Math.min(100,Math.max(0,+document.getElementById('frac').value))/100;
+// deterministic simulated sample task durations (ms)
+const durations=Array.from({length:T},(_,i)=>40+((i*37)%60));
+const serial=durations.reduce((a,b)=>a+b,0);
+const loads=Array(W).fill(0),counts=Array(W).fill(0);
+durations.forEach(d=>{let m=loads.indexOf(Math.min(...loads));loads[m]+=d;counts[m]++});
+const parallel=Math.max(...loads),speedup=serial/parallel,amdahl=1/((1-p)+p/W);
+document.getElementById('bars').innerHTML=loads.map((l,i)=>`<p style="margin:8px 0"><strong>Worker ${i+1}</strong> — ${counts[i]} task(s), ${l} ms</p><div class="bar"><i style="width:${parallel?l/parallel*100:0}%"></i></div>`).join('');
+document.getElementById('out').textContent=`Simulated sample run\nTasks: ${T} · Workers: ${W}\nSerial time (1 worker) : ${serial} ms\nParallel makespan      : ${parallel} ms\nObserved speedup       : ${speedup.toFixed(2)}x\nEfficiency             : ${(speedup/W*100).toFixed(0)}%\nAmdahl limit (p=${(p*100).toFixed(0)}%)   : ${amdahl.toFixed(2)}x`;
+draw(p)}
+function draw(p){const c=document.getElementById('chart'),x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);
+x.strokeStyle='#D9B8A5';x.beginPath();x.moveTo(60,220);x.lineTo(860,220);x.moveTo(60,220);x.lineTo(60,20);x.stroke();
+const maxS=1/((1-p)+p/16);x.strokeStyle='#172333';x.lineWidth=3;x.beginPath();
+for(let n=1;n<=16;n++){const s=1/((1-p)+p/n),px=60+(n-1)/15*780,py=220-(s/maxS)*190;n===1?x.moveTo(px,py):x.lineTo(px,py);
+x.fillStyle='#1D2227';x.font='13px sans-serif';if(n%2===1)x.fillText(n,px-4,240)}
+x.stroke();x.fillStyle='#1D2227';x.font='15px sans-serif';x.fillText('Workers →',760,255);x.fillText('Speedup',8,30)}
+run();
+</script></body></html>
